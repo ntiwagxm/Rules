@@ -6,12 +6,10 @@ find-process-mode: strict
 tcp-concurrent: true
 keep-alive-interval: 30
 unified-delay: true
-# 由客户端控制是否开启 TUN。此处仅指定开启时应接管的明文 DNS。
 tun:
   dns-hijack:
     - 'any:53'
     - 'tcp://any:53'
-# 使用内置解析器，不额外开放独立的 DNS 监听端口。
 dns:
   enable: true
   ipv6: true
@@ -67,31 +65,24 @@ dns:
     - '*.time.edu.cn'
     - '*.ntp.org.cn'
     - '+.pool.ntp.org'
-  # 数值地址的 DoH 负责冷启动。两项均保留证书验证，不回退到明文。
   default-nameserver:
     - 'https://223.5.5.5/dns-query'
     - 'https://223.6.6.6/dns-query'
-  # 代理节点域名独立解析，节点未连接时也能启动。
   proxy-server-nameserver:
     - 'https://223.5.5.5/dns-query'
     - 'https://doh.pub/dns-query'
-  # 与 INI 中的同名组配套。未命中策略的域名默认由代理访问境外 DoH。
   nameserver:
     - 'https://cloudflare-dns.com/dns-query#🥥 DNS Improvement'
     - 'https://dns.google/dns-query#🥥 DNS Improvement'
-  # 直连出站也沿用此表，避免按出口把非国内域名重新交给国内 DNS。
+  direct-nameserver: &cnDoH
+    - 'https://doh.pub/dns-query#DIRECT'
+    - 'https://dns.alidns.com/dns-query#DIRECT'
+  direct-nameserver-follow-policy: true
   nameserver-policy:
-    # 这些是厂商使用的公开登录域名，与设备上的私有主机名分开处理。
-    'localhost.ptlogin2.qq.com,localhost.sec.qq.com,localhost.weixin.qq.com,localhost.work.weixin.qq.com':
-      - 'https://doh.pub/dns-query#DIRECT'
-      - 'https://dns.alidns.com/dns-query#DIRECT'
-    # 未指定可信内网 DNS 时不向公网发送私有名称。需要时仅在设备端改为可信内网 DNS。
+    'localhost.ptlogin2.qq.com,localhost.sec.qq.com,localhost.weixin.qq.com,localhost.work.weixin.qq.com': *cnDoH
     'geosite:private':
       - 'rcode://name_error'
-    # 公共 IP 支持普通 DNS 不代表支持 HTTPS，此处只列验证可用的 DoH。
-    'geosite:cn':
-      - 'https://doh.pub/dns-query#DIRECT'
-      - 'https://dns.alidns.com/dns-query#DIRECT'
+    'geosite:cn': *cnDoH
 
 rule-providers:
   AdiProxy:
@@ -116,7 +107,6 @@ rule-providers:
     proxy: 🔯 故障转移
     interval: 3600
 
-  # 补齐上游 DNS.list 未覆盖的 Cloudflare 与 Google 地址。随订阅更新。
   AdiDNSExtra:
     type: inline
     behavior: classical
